@@ -1,110 +1,85 @@
-# 과제 - 신경망을 이용한 손글씨 숫자 인식 
+# NumPy로 구현하는 MNIST 손글씨 분류기
 
-딥러닝 프레임워크 없이 NumPy로 2층 신경망의 핵심 계산을 직접 구현하는 교육용 과제입니다.
+## 개요
 
-목표는 MNIST 정확도 경쟁이 아닙니다. 다음 흐름을 코드, 수식, 배열 shape으로 설명하고 핵심 forward/backward 계산을 직접 작성하는 것이 목표입니다.
+NumPy로 구현한 MNIST 손글씨 분류기
 
-```text
-입력 -> Affine -> ReLU -> Affine -> logits -> Softmax + Cross Entropy
-     <-   dx   <-  dx  <-   dx   <- gradient
+![MNIST 한 배치의 순전파와 역전파 수식, 텐서 크기, SGD 갱신](docs/mnist-training-flow.png)
 
-Forward -> Loss -> Backward -> Update
-```
+### 유사역행렬
 
-세부 과제 안내는 함께 배포된 과제 문서 「과제 - 신경망을 이용한 손글씨 숫자 인식」을 먼저 읽으세요.
+목표 숫자의 확률을 99%로 두고 각 층에서 가중치의 유사역행렬로 구한 최소 norm 해
+
+![최소 노름으로 역산한 숫자 0~9와 각 목표 숫자의 분류 확률](docs/digits-inverse-minimum-norm.png)
+
+### 픽셀 공분산
+
+손글씨 4,096장에서 픽셀 평균과 공분산을 구해, 함께 밝아지는 픽셀의 관계를 역산에 반영
+
+![공통 공분산으로 역산한 숫자 0~9와 각 목표 숫자의 분류 확률](docs/digits-inverse-covariance.png)
+
+### 픽셀 최적화
+
+가중치를 고정하고 목표 숫자의 확률이 커지도록 입력 픽셀 784개의 밝기를 조정
+
+![픽셀 최적화로 얻은 숫자 0~9와 각 목표 숫자의 분류 확률](docs/digits-pixel-optimization.png)
+
+### 은닉층에서 본 실제 손글씨
+
+닮은 숫자가 은닉층에서도 가까운지 확인하기 위해 테스트 손글씨 10,000장의 은닉층 출력(128차원)을 두 판별축에 투영했다. 판별축은 SGD(학습률 0.1)로 100에포크 학습한 모델의 훈련 데이터에서 구해 고정했다. 점의 색은 정답 숫자, 번호는 숫자별 훈련 데이터의 중심이다.
+
+| 0~100에포크 | 100에포크 정지 이미지 |
+| --- | --- |
+| ![학습률 0.1의 SGD로 100에포크까지 학습하는 동안 두 판별축에서 본 손글씨의 이동](docs/hidden-clusters-lr-0.1.gif) | ![100에포크에서 본 MNIST 테스트 손글씨 10,000장과 각 숫자의 훈련 중심](docs/hidden-clusters-epoch-100.png) |
+
+### 최적화 방법과 학습률에 따른 변화
+
+초기 가중치와 미니배치 순서를 고정하고 SGD, Momentum, AdaGrad, Adam을 각각 100에포크 학습
+
+학습률 $`\eta=0.1`$ (위), $`\eta=0.01`$ (아래)
+
+미니배치 손실 $`L`$, 가중치 $`W`$, 기울기 $`g=\frac{\partial L}{\partial W}`$
+
+| 방법 | 누적식 | 갱신식 |
+| --- | --- | --- |
+| SGD | — | $`W\leftarrow W-\eta g`$ |
+| Momentum | 이동량 $`v\leftarrow 0.9v-\eta g`$ | $`W\leftarrow W+v`$ |
+| AdaGrad | 기울기 제곱합 $`h\leftarrow h+g\odot g`$ | $`W\leftarrow W-\eta\frac{g}{\sqrt h+10^{-8}}`$ |
+| Adam | 기울기 이동평균 $`m\leftarrow 0.9m+0.1g`$<br>기울기 제곱의 이동평균 $`v\leftarrow 0.999v+0.001(g\odot g)`$ | 편향 보정 $`\hat m=\frac{m}{1-0.9^t},\quad\hat v=\frac{v}{1-0.999^t}`$<br>$`W\leftarrow W-\eta\frac{\hat m}{\sqrt{\hat v}+10^{-8}}`$ |
+
+$`t`$는 미니배치 갱신 횟수. 곱 $`\odot`$, 나눗셈, 제곱근은 원소별로 계산.
+
+![학습률 0.1과 0.01에서 SGD, Momentum, AdaGrad, Adam으로 100에포크 동안 학습한 MNIST 손글씨 군집의 변화](docs/optimizer-clusters-100-epochs.gif)
+![100에포크에서 네 가지 가중치 갱신 방법과 두 학습률의 손글씨 군집, 테스트 정확도와 손실](docs/optimizer-clusters-epoch-100.png)
 
 ## 빠른 시작
+
+저장소 루트에서 아래 두 방법 중 하나로 가상환경을 준비합니다.
+
+**macOS·Linux에서 venv 사용**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+**macOS·Windows에서 Conda 사용**
 
 ```bash
 conda create -n mnist-nn python=3.12 -y
 conda activate mnist-nn
-pip install -r requirements.txt
-python download_mnist.py
-
-pytest tests/ -v
-python tools/selfcheck.py --day 1
-
-cd "$HOME/Desktop/krafton-jungle/Week 15/mnist-lab"
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-
-cd "$HOME/Desktop/krafton-jungle/Week 15/mnist-lab"
-source .venv/bin/activate
-python -m pytest tests/test_affine.py -v
-
-python -m pytest tests/test_affine.py -v
 ```
 
-처음 전체 테스트가 실패하는 것은 정상입니다. 현재 Day의 TODO를 직접 구현하고 해당 테스트부터 통과시키세요.
+Windows에서는 Anaconda Prompt를 사용합니다. macOS에서 Miniconda를 설치할 때는 Apple Silicon용 `arm64` 또는 Intel용 `x86_64`를 선택합니다. [Miniconda 설치 안내](https://docs.conda.io/en/latest/miniconda.html)
 
-모든 명령은 프로젝트 루트(`README.md`가 있는 폴더)에서 실행합니다.
+**설치, 데이터 준비, 첫 검증**
 
-### Mac
-
-1. [Miniconda](https://docs.conda.io/en/latest/miniconda.html)를 설치합니다. Apple Silicon은 `arm64`, Intel Mac은 `x86_64` 설치 파일을 선택합니다.
-2. 터미널을 새로 열고 위 "빠른 시작" 명령을 순서대로 실행합니다.
-
-### Windows
-
-1. [Miniconda](https://docs.conda.io/en/latest/miniconda.html) Windows 설치 파일을 설치합니다.
-2. 시작 메뉴에서 **Anaconda Prompt (miniconda3)** 를 열고 프로젝트 폴더로 이동합니다.
-   ```bat
-   cd C:\path\to\mnist-lab
-   ```
-3. 위 "빠른 시작" 명령을 순서대로 실행합니다. PowerShell에서 `conda activate`가 동작하지 않으면 `conda init powershell` 실행 후 터미널을 다시 엽니다.
-
-### Colab
-
-`mnist_lab.ipynb`를 Colab에서 열고 맨 위 환경설정 셀을 실행하면 저장소 URL과 GitHub token을 묻습니다. 저장소 URL은 `https://github.com/USERNAME/mnist-lab`처럼 입력하고, 공개 저장소라면 token 입력란에서 Enter를 누릅니다.
+```bash
+python -m pip install -r requirements.txt
+python download_mnist.py
+python tools/selfcheck.py --day 1
+```
 
 ### 데이터
 
-`python download_mnist.py`가 MNIST를 `data/mnist.npz`에 저장합니다. 노트북이나 `load_mnist()`를 처음 실행할 때도 파일이 없으면 자동으로 내려받습니다. `data/mnist.npz`는 `.gitignore`에 포함되어 있으므로 commit하지 않습니다.
-
-## 직접 구현하는 범위
-
-| Day | 파일 | 구현 대상 |
-| ---: | --- | --- |
-| 1 | `src/layers.py` | `Affine.forward` |
-| 1 | `src/activations.py` | `ReLU.forward` |
-| 1 | `src/losses.py` | `SoftmaxWithLoss.forward` |
-| 2 | `src/losses.py` | `SoftmaxWithLoss.backward` |
-| 2 | `src/activations.py` | `ReLU.backward` |
-| 2 | `src/layers.py` | `Affine.backward` |
-| 3 | `src/optimizers.py` | `SGD.update` |
-| 3 | `src/training.py` | `train()`의 Forward, Loss, Backward, Update 연결 |
-
-`TwoLayerNet`, 데이터 처리, 미니배치, Adam, BatchNorm, Dropout, gradient check, 평가와 그래프 코드는 제공됩니다. 제공 코드를 다시 작성할 필요는 없지만 핵심 함수가 어디서 호출되는지는 읽어야 합니다.
-
-## 3일 진행
-
-| Day | 주제 | 주요 검증 |
-| ---: | --- | --- |
-| 1 | Forward, logits, loss | 작은 배열 값, shape, 초기 loss |
-| 2 | Backward와 chain rule | backward 실제 값, gradient check |
-| 3 | SGD와 end-to-end 학습 | Synthetic Smoke, 전체 테스트, MNIST baseline 1회 |
-
-- 정확도 임계값과 learning-rate·optimizer·hidden-size 비교는 필수가 아닙니다.
-- 테스트를 빨리 통과했다면 추가 실험보다 수식, shape, 중간값, gradient 흐름을 먼저 설명하세요.
-- 실제 MNIST에서는 고정 baseline을 한 번 실행해 loss 감소와 관찰 정확도만 기록합니다.
-
-## AI 활용
-
-AI는 수식과 shape 설명, NumPy API 확인, 자신이 작성한 코드의 오류 메시지 해석에 사용할 수 있습니다. TODO 함수 전체 구현이나 테스트 정답 코드를 생성해 붙여 넣는 용도로 사용하지 않습니다. 받은 설명은 작은 배열, 단위 테스트, gradient check 중 하나로 직접 검증하고 `LEARNING_LOG.md`와 `REPORT.md`에 기록합니다.
-
-## 완료 기준
-
-```bash
-python tools/selfcheck.py --all
-```
-
-다음을 모두 완료하면 과제를 마친 것입니다.
-
-- 전체 테스트와 gradient check 통과
-- Synthetic Smoke에서 loss 감소와 parameter 변화 확인
-- MNIST baseline 1회 실행과 loss 변화 기록
-- `REPORT.md`와 AI·참고 기록 작성
-- 핵심 계산을 코드 없이 수식과 shape으로 설명
-
-높은 정확도나 여러 설정 실험은 완료 기준이 아닙니다.
+`python download_mnist.py`가 MNIST를 `data/mnist.npz`에 저장합니다. 노트북이나 `load_mnist()`를 처음 실행할 때도 파일이 없으면 자동으로 내려받습니다.
