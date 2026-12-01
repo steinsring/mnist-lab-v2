@@ -4,7 +4,16 @@
 
 NumPy로 구현한 MNIST 손글씨 분류기
 
+![784개 픽셀을 입력받아 ReLU 은닉층의 뉴런 128개를 거쳐 숫자 0~9의 점수를 계산하는 완전연결 신경망](docs/mnist-network.png)
+
+학습할 때는 순전파로 숫자별 점수와 손실을 계산하고, 역전파로 구한 기울기로 가중치를 갱신한다.
+
+<details>
+<summary>미니배치 학습 수식과 텐서 크기</summary>
+
 ![MNIST 한 배치의 순전파와 역전파 수식, 텐서 크기, SGD 갱신](docs/mnist-training-flow.png)
+
+</details>
 
 ### 유사역행렬
 
@@ -34,7 +43,7 @@ NumPy로 구현한 MNIST 손글씨 분류기
 
 ### 최적화 방법과 학습률에 따른 변화
 
-초기 가중치와 미니배치 순서를 고정하고 SGD, Momentum, AdaGrad, Adam을 각각 100에포크 학습
+초기 가중치와 미니배치 순서를 고정하고 SGD, Momentum, AdaGrad, Adam을 각각 300에포크 학습
 
 학습률 $`\eta=0.1`$ (위), $`\eta=0.01`$ (아래)
 
@@ -49,8 +58,11 @@ NumPy로 구현한 MNIST 손글씨 분류기
 
 $`t`$는 미니배치 갱신 횟수. 곱 $`\odot`$, 나눗셈, 제곱근은 원소별로 계산.
 
-![학습률 0.1과 0.01에서 SGD, Momentum, AdaGrad, Adam으로 100에포크 동안 학습한 MNIST 손글씨 군집의 변화](docs/optimizer-clusters-100-epochs.gif)
+![학습률 0.1과 0.01에서 SGD, Momentum, AdaGrad, Adam으로 300에포크 동안 학습한 MNIST 손글씨 군집의 변화](docs/optimizer-clusters-300-epochs.gif)
+
 ![100에포크에서 네 가지 가중치 갱신 방법과 두 학습률의 손글씨 군집, 테스트 정확도와 손실](docs/optimizer-clusters-epoch-100.png)
+
+![300에포크의 손글씨 군집, 테스트 정확도와 손실](docs/optimizer-clusters-epoch-300.png)
 
 ## 빠른 시작
 
