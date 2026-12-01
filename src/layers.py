@@ -48,6 +48,10 @@ class Affine:
         예시 shape:
             x (4, 784) @ W (784, 128) -> (4, 128), 여기에 b (128,)가 각 행에 더해집니다.
         """
+
+        self.x = x
+        return np.dot(self.x, self.W) + self.b
+
         # TODO 1: backward에서 다시 써야 하므로 입력 x를 self.x에 저장하세요.
         self.x = x
         # TODO 2: x @ W + b 를 계산해 반환하세요. b는 broadcasting으로 모든 행에 더해집니다.
@@ -70,6 +74,12 @@ class Affine:
         확인용 규칙:
             dW.shape == W.shape, db.shape == b.shape, dx.shape == x.shape
         """
+        dx = np.dot(dout, self.W.T)
+        self.dW = np.dot(self.x.T, dout)
+        self.db = np.sum(dout, axis = 0)
+
+        return dx
+    
         # TODO 1: self.dW를 계산하세요. forward에서 저장한 x와 dout을 사용합니다.
         self.dW = self.x.T @ dout
 
