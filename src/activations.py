@@ -33,11 +33,20 @@ class ReLU:
 
         주의: 입력 배열 x를 직접 수정하지 마세요. 복사한 배열을 수정해 반환합니다.
         """
+
+        self.mask = x <= 0
+        return np.maximum(0,x)
+
         # TODO 1: x <= 0 인 위치를 self.mask에 저장하세요. (backward에서 사용합니다)
+        self.mask = x <= 0
+
         # TODO 2: x를 복사한 뒤 mask 위치를 0으로 만들어 반환하세요.
         # raise NotImplementedError("ReLU.forward를 구현하세요.")
-        self.mask = np.array([[val<=0 for val in y]for y in x])
-        return np.array([[max(0,val) for val in y]for y in x])
+        masked_x = x.copy()
+        masked_x[self.mask] = 0
+        return masked_x
+
+
 
     def backward(self, dout):
         """

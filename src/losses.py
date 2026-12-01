@@ -49,18 +49,41 @@ class SoftmaxWithLoss:
 
         검증: 모든 logits가 0이면 확률이 모두 1/10이므로 손로그은 ln(10) = 2.3026 이 됩니다.
         """
+
+        y_prob = []
+        newlogits = []
+        for x in logits:
+            newlogits.append(x - max(x))
+
+        for y in newlogits:
+            exp = np.exp(y)
+            sum_exp = np.sum(exp)
+            y_prob.append(exp/sum_exp)
+
+        self.y_prob = np.array(y_prob)
+        self.y_true = y_true
+
+        correct_prob = self.y_prob[np.arange(len(y_true)), y_true]
+        clipped = np.clip(correct_prob, 1e-7, 1.0)
+
+        return (-np.log(clipped)).mean()
+
         # TODO: 위 1~4 순서대로 구현하세요.
-        # raise NotImplementedError("SoftmaxWithLoss.forward를 구현하세요.")//
+        # raise NotImplementedError("SoftmaxWithLoss.forward를 구현하세요.")
 
-        self.y_prob = (e := np.exp(logits - logits.max(axis=1, keepdims=True)))/np.sum(e, axis=1, keepdims = True)
+        # Softmax
+        max = np.max(logits, axis = 1, keepdims = True)
+        exp = np.exp(logits - max)
+        sum_exp = np.sum(exp, axis = 1, keepdims = True)
+        self.y_prob = exp / sum_exp
 
-        temp = np.zeros_like(self.y_prob)
-        for (i,val) in enumerate(y_true):
-            temp[i][val] = 1
-
-        self.y_true = temp
-
-        return -1*np.sum(temp*np.log(np.clip(self.y_prob, 1e-7, 1.0)))/len(temp)
+        # Cross-Entrophy
+        self.y_true = y_true
+        batch_size = self.y_true.shape[0]
+        correct_probs = self.y_prob[np.arange(batch_size), y_true]
+        clipped_probs = np.clip(correct_probs, 1e-7, 1.0)
+        log_probs = np.log(clipped_probs)
+        return -np.sum(log_probs) / batch_size
 
     def backward(self):
         """
@@ -80,7 +103,9 @@ class SoftmaxWithLoss:
         """
         # TODO: 위 1~3 순서대로 구현하세요.
         # raise NotImplementedError("SoftmaxWithLoss.backward를 구현하세요.")
-        temp = np.copy(self.y_prob)
-        temp -= self.y_true
-        temp/=np.shape(self.y_prob)[0]
-        return temp
+        dx = self.y_prob.copy()
+        batch_size = self.y_true.shape[0]
+        dx[np.arange(batch_size), self.y_true] -= 1
+        dx = dx / batch_size
+
+        return dx

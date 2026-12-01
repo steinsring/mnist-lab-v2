@@ -48,11 +48,16 @@ class Affine:
         예시 shape:
             x (4, 784) @ W (784, 128) -> (4, 128), 여기에 b (128,)가 각 행에 더해집니다.
         """
+
+        self.x = x
+        return np.dot(self.x, self.W) + self.b
+
         # TODO 1: backward에서 다시 써야 하므로 입력 x를 self.x에 저장하세요.
+        self.x = x
         # TODO 2: x @ W + b 를 계산해 반환하세요. b는 broadcasting으로 모든 행에 더해집니다.
         # raise NotImplementedError("Affine.forward를 구현하세요.")
-        self.x = x
-        return x@self.W+self.b
+
+        return self.x @ self.W + self.b
 
     def backward(self, dout):
         """
@@ -69,13 +74,24 @@ class Affine:
         확인용 규칙:
             dW.shape == W.shape, db.shape == b.shape, dx.shape == x.shape
         """
+        dx = np.dot(dout, self.W.T)
+        self.dW = np.dot(self.x.T, dout)
+        self.db = np.sum(dout, axis = 0)
+
+        return dx
+    
         # TODO 1: self.dW를 계산하세요. forward에서 저장한 x와 dout을 사용합니다.
+        self.dW = self.x.T @ dout
+
         # TODO 2: self.db를 계산하세요. bias는 batch의 모든 샘플에 더해졌으므로
         #         gradient는 batch 방향으로 합쳐야 합니다.
+        self.db = np.sum(dout, axis = 0)
+
         # TODO 3: dx를 계산해 반환하세요.
+        # self.dW,self.db=(g:=np.c_[self.x,np.ones(len(self.x))].T@dout)[:-1],g[-1]
+        dx = dout @ self.W.T
+        return dx
         # raise NotImplementedError("Affine.backward를 구현하세요.")
-        self.dW,self.db=(g:=np.c_[self.x,np.ones(len(self.x))].T@dout)[:-1],g[-1]
-        return dout@self.W.T
 
 
 class BatchNorm:
