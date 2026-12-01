@@ -22,7 +22,7 @@ x_batch                       (128, 784)
 loss
 -> dlogits                    (B, 10)
 -> Affine 2 backward          dW2 / db2 / dx
--> ReLU backward              (B, H)
+-> ReLU backward              (B, 128)
 -> Affine 1 backward          dW1 / db1 / dx
 -> optimizer update
 ```
