@@ -76,11 +76,11 @@ def train(model, criterion, optimizer, x_train, y_train,
 
             # TODO 3 (Backward): criterion.backward()로 출력층 gradient를 만든 뒤
             #                    model.backward()에 넘기세요. 이 호출로 model.grads가 채워집니다.
-            gradient = criterion.backward()
-            dx = model.backward(gradient)
+            model.backward(criterion.backward())
 
             # TODO 4 (Update): optimizer로 model.params를 model.grads만큼 갱신하세요.
             optimizer.update(model.params, model.grads)
+
             batch_losses.append(loss)
 
         epoch_loss = float(np.mean(batch_losses))
@@ -91,7 +91,6 @@ def train(model, criterion, optimizer, x_train, y_train,
             print(f"epoch {epoch + 1:3d}/{epochs}  loss {epoch_loss:.4f}  ({elapsed:.1f}s)")
 
     return loss_history
-
 
 def gradient_check(model, criterion, x, y, num_checks=8, eps=1e-5, tol=1e-6,
                    atol=1e-8, seed=0, verbose=True):

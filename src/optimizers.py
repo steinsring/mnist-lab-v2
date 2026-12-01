@@ -51,7 +51,6 @@ class SGD:
         for key in params.keys():
             params[key] -= self.lr * grads[key]
 
-
 class Adam:
     """
     Adam Optimizer. (제공 코드 - 구현하지 않습니다)

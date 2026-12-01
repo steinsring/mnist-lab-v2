@@ -47,7 +47,7 @@ class SoftmaxWithLoss:
 
         힌트: 정답 클래스 확률만 골라내려면 y_prob[np.arange(batch_size), y_true]를 씁니다.
 
-        검증: 모든 logits가 0이면 확률이 모두 1/10이므로 손실은 ln(10) = 2.3026 이 됩니다.
+        검증: 모든 logits가 0이면 확률이 모두 1/10이므로 손로그은 ln(10) = 2.3026 이 됩니다.
         """
 
         y_prob = []

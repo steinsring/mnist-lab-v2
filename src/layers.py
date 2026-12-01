@@ -32,7 +32,7 @@ class Affine:
             b: (output_dim,) 편향. params dict와 공유되는 배열입니다.
         """
         self.W = W
-        self.b = b
+        self.b = b  
         self.x = None
         self.dW = np.zeros_like(W)
         self.db = np.zeros_like(b)
@@ -88,6 +88,7 @@ class Affine:
         self.db = np.sum(dout, axis = 0)
 
         # TODO 3: dx를 계산해 반환하세요.
+        # self.dW,self.db=(g:=np.c_[self.x,np.ones(len(self.x))].T@dout)[:-1],g[-1]
         dx = dout @ self.W.T
         return dx
         # raise NotImplementedError("Affine.backward를 구현하세요.")
